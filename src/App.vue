@@ -3,30 +3,28 @@ import { ref } from 'vue'
 import SearchInput from './components/SearchInput.vue'
 import WeatherCard from './components/WeatherCard.vue'
 
-const places = ref([]) // her eleman: { place: {...}, wx: {...} }
+const places = ref([])
 
 const addPlace = (data) => {
-  // data => { place: {name,region,country,lat,lon}, wx: {...} }
-  // Aynı şehri tekrar eklemeyi önle (ad+ülke ile)
-  const key = `${data.place.name}|${data.place.country}`
-  const exists = places.value.some(p => `${p.place.name}|${p.place.country}` === key)
+  const id = `${data?.location?.name ?? ''}-${data?.location?.country ?? ''}`
+  const exists = places.value.some(
+    (p) => `${p?.location?.name ?? ''}-${p?.location?.country ?? ''}` === id
+  )
   if (!exists) places.value.push(data)
 }
 
-const deletePlace = (name) => {
-  if (confirm('Are you sure')) {
-    // Open-Meteo: p.place.name
-    places.value = places.value.filter(p => p.place.name !== name)
-  }
+const deletePlaceByIndex = (i) => {
+  if (confirm('Are you sure?')) places.value.splice(i, 1)
 }
 </script>
 
 <template>
-  <main class="p-4 max-w-5xl mx-auto">
-    <!-- Date -->
-    <div class="text-center mb-6">
+  <!-- Gradient body'de; burada sadece layout -->
+  <main class="min-h-dvh p-6">
+    <!-- Tarih -->
+    <div class="text-center mb-8 text-xl font-semibold tracking-wide">
       {{
-        new Date().toLocaleDateString('en-us', {
+        new Date().toLocaleDateString('en-US', {
           weekday: 'long',
           year: 'numeric',
           month: 'long',
@@ -35,24 +33,19 @@ const deletePlace = (name) => {
       }}
     </div>
 
-    <!-- Search -->
-    <div class="mb-6">
+    <!-- Search (üstte dursun) -->
+    <div class="max-w-md mx-auto mb-10 relative z-50 isolate">
       <SearchInput @place-data="addPlace" />
     </div>
 
     <!-- Weather cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div v-for="(item, idx) in places" :key="idx">
-        <!-- Kartı iki prop ile besliyoruz -->
-        <WeatherCard
-          :place="item.place"
-          :wx="item.wx"
-          @delete-place="deletePlace"
-        />
-      </div>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 relative z-0">
+      <WeatherCard
+        v-for="(place, i) in places"
+        :key="place?.location?.name ?? i"
+        :data="place"
+        @delete="deletePlaceByIndex(i)"
+      />
     </div>
-
-    <!-- Debug (görünmüyorsa geçici aç) -->
-    <!-- <pre class="text-xs mt-6">{{ JSON.stringify(places, null, 2) }}</pre> -->
   </main>
 </template>
